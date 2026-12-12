@@ -1,0 +1,200 @@
+<local:SessionView x:Class="LocalCompare.Desktop.Views.FolderCompareView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:LocalCompare.Desktop"
+    xmlns:c="clr-namespace:LocalCompare.Desktop.Controls">
+    <local:SessionView.Resources>
+        <DataTemplate x:Key="NameTree">
+            <DockPanel VerticalAlignment="Center" Margin="2,0">
+                <Border Width="{Binding Indent}"/>
+                <Button x:Name="ExpanderButton" Width="20" Height="22" MinWidth="0" MinHeight="0"
+                        Padding="0" Margin="0" Background="Transparent" BorderThickness="0"
+                        Focusable="False" FontFamily="Segoe UI Symbol" FontSize="16"
+                        AutomationProperties.Name="展开或折叠目录" Content="{Binding Chevron}" Click="ToggleFolder"/>
+                <TextBlock x:Name="Icon" Text="&#xE8A5;" FontFamily="Segoe MDL2 Assets"
+                           VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" Margin="2,0,6,0"/>
+                <TextBlock x:Name="NodeName" Text="{Binding Node.Name}" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding HasChildren}" Value="False">
+                    <Setter TargetName="ExpanderButton" Property="Visibility" Value="Hidden"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Node.IsDirectory}" Value="True">
+                    <Setter TargetName="Icon" Property="Text" Value="&#xE8B7;"/>
+                    <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                    <Setter TargetName="NodeName" Property="FontWeight" Value="SemiBold"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Matches}" Value="False">
+                    <Setter TargetName="NodeName" Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+        <Style x:Key="FolderMeta" TargetType="TextBlock">
+            <Setter Property="TextAlignment" Value="Right"/>
+            <Setter Property="Margin" Value="2,0,7,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+        <Style x:Key="FolderStatus" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource ConflictBackground}"/>
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource ConflictBrush}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Node.Status}" Value="LeftOnly">
+                    <Setter Property="Background" Value="{DynamicResource LeftBackground}"/>
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource LeftBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Node.Status}" Value="NewerLeft">
+                    <Setter Property="Background" Value="{DynamicResource LeftBackground}"/>
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource LeftBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Node.Status}" Value="RightOnly">
+                    <Setter Property="Background" Value="{DynamicResource RightBackground}"/>
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource RightBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Node.Status}" Value="NewerRight">
+                    <Setter Property="Background" Value="{DynamicResource RightBackground}"/>
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource RightBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Node.Status}" Value="Different">
+                    <Setter Property="Background" Value="{DynamicResource DiffBackground}"/>
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource DiffBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Node.Status}" Value="Identical">
+                    <Setter Property="Background" Value="{DynamicResource SameBackground}"/>
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource SameBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </local:SessionView.Resources>
+    <DockPanel>
+        <c:PathBar x:Name="Paths" DockPanel.Dock="Top"/>
+        <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
+                Padding="8,4" Background="{DynamicResource PanelBrush}">
+            <StackPanel x:Name="Tools">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="ExportButton" Content="导出报告" Click="ExportClick"/>
+                        <Button Content="保存会话" Click="SaveSessionClick"/>
+                    </StackPanel>
+                    <WrapPanel VerticalAlignment="Center">
+                        <ComboBox x:Name="FilterBox" Width="105" VerticalAlignment="Center" Margin="2"
+                                  AutomationProperties.Name="状态筛选" SelectionChanged="FilterChanged">
+                            <ComboBoxItem Content="全部"/><ComboBoxItem Content="差异"/>
+                            <ComboBoxItem Content="相同"/><ComboBoxItem Content="仅左侧"/>
+                            <ComboBoxItem Content="仅右侧"/><ComboBoxItem Content="左侧较新"/><ComboBoxItem Content="右侧较新"/>
+                        </ComboBox>
+                        <Button Content="展开全部" Click="ExpandClick"/>
+                        <Button Content="折叠全部" Click="CollapseClick"/>
+                        <Border Width="1" Background="{DynamicResource BorderBrush}" Margin="7,6"/>
+                        <Button x:Name="ToLeft" Content="← 复制到左" Click="CopyLeftClick"/>
+                        <Button x:Name="ToRight" Content="复制到右 →" Click="CopyRightClick"/>
+                        <Button x:Name="Sync" Content="同步预览…" Click="PreviewClick" Style="{DynamicResource AccentButton}"/>
+                        <Button Content="查找" Click="FindClick" ToolTip="查找路径 (Ctrl+F)"/>
+                    </WrapPanel>
+                </DockPanel>
+                <DockPanel Margin="2,2">
+                    <Button DockPanel.Dock="Right" x:Name="Apply" Content="应用规则" Click="ApplyClick"/>
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="比较" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="ModeBox" Margin="7,0,10,0" Width="138"
+                                  AutomationProperties.Name="比较规则" SelectionChanged="RuleChanged">
+                            <ComboBoxItem Content="时间戳 + 大小"/><ComboBoxItem Content="仅大小"/>
+                            <ComboBoxItem Content="CRC32"/><ComboBoxItem Content="二进制内容"/><ComboBoxItem Content="文本规则"/>
+                        </ComboBox>
+                        <TextBlock Text="时间容差 (秒)" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+                        <TextBox x:Name="Tolerance" Width="52" Margin="6,0,10,0" TextChanged="RuleChanged"
+                                 AutomationProperties.Name="时间容差（秒）" KeyDown="RuleKeyDown"/>
+                        <CheckBox x:Name="Recursive" Content="含子目录" VerticalAlignment="Center" Click="RuleChanged"/>
+                        <TextBlock Text="排除" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="12,0,5,0"/>
+                    </StackPanel>
+                    <TextBox x:Name="Exclusions" Margin="2,0,6,0" TextChanged="RuleChanged" KeyDown="RuleKeyDown"
+                             AutomationProperties.Name="排除模式" ToolTip="用分号分隔，例如 .git;*.bak;temp/**"/>
+                </DockPanel>
+                <WrapPanel x:Name="TextRules" Visibility="Collapsed" Margin="2,4">
+                    <CheckBox x:Name="IgnoreCase" Content="忽略大小写" Click="RuleChanged" Margin="3,0,12,0"/>
+                    <CheckBox x:Name="IgnoreSpaces" Content="忽略空白" Click="RuleChanged" Margin="3,0,12,0"/>
+                    <CheckBox x:Name="TrimSpaces" Content="忽略首尾空白" Click="RuleChanged" Margin="3,0,12,0"/>
+                    <CheckBox x:Name="IgnoreBlank" Content="忽略空行" Click="RuleChanged" Margin="3,0,12,0"/>
+                    <CheckBox x:Name="IgnoreEol" Content="忽略换行符" Click="RuleChanged" Margin="3,0,12,0"/>
+                </WrapPanel>
+                <DockPanel x:Name="SearchBar" Visibility="Collapsed" Margin="2,3,0,0">
+                    <Button DockPanel.Dock="Right" Content="关闭" Click="CloseSearch"/>
+                    <Button DockPanel.Dock="Right" Content="下一项" Click="SearchNext"/>
+                    <TextBox x:Name="Query" AutomationProperties.Name="查找路径" KeyDown="SearchKeyDown"/>
+                </DockPanel>
+            </StackPanel>
+        </Border>
+        <DockPanel DockPanel.Dock="Top" x:Name="ProgressPanel" Visibility="Collapsed" Margin="12,4">
+            <Button DockPanel.Dock="Right" Content="取消扫描" Click="CancelClick"/>
+            <ProgressBar DockPanel.Dock="Left" Width="114" Height="5" Margin="0,0,12,0"
+                         IsIndeterminate="True" Foreground="{DynamicResource AccentBrush}"/>
+            <TextBlock x:Name="ProgressText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+        <Grid>
+            <DataGrid x:Name="Tree" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+                      SelectionUnit="FullRow" CanUserSortColumns="False" CanUserReorderColumns="False"
+                      EnableRowVirtualization="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                      ScrollViewer.CanContentScroll="True" MouseDoubleClick="RowDoubleClick" PreviewKeyDown="TreeKeyDown"
+                      SelectionChanged="RowChanged" PreviewMouseRightButtonDown="RightClick" ContextMenuOpening="MenuOpening">
+                <DataGrid.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem x:Name="MenuCopyRight" Header="复制到右侧 →" Click="CopyRightClick"/>
+                        <MenuItem x:Name="MenuCopyLeft" Header="复制到左侧 ←" Click="CopyLeftClick"/>
+                        <Separator/>
+                        <MenuItem x:Name="RevealLeft" Header="在资源管理器中定位左侧" Tag="Left" Click="RevealClick"/>
+                        <MenuItem x:Name="RevealRight" Header="在资源管理器中定位右侧" Tag="Right" Click="RevealClick"/>
+                        <MenuItem x:Name="PathLeft" Header="复制左侧路径" Tag="Left" Click="CopyPathClick"/>
+                        <MenuItem x:Name="PathRight" Header="复制右侧路径" Tag="Right" Click="CopyPathClick"/>
+                    </ContextMenu>
+                </DataGrid.ContextMenu>
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="左侧名称" Width="*" MinWidth="115">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <ContentPresenter x:Name="LeftName" Content="{Binding}" ContentTemplate="{StaticResource NameTree}" ToolTip="{Binding Node.Left.FullPath}"/>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Node.Left}" Value="{x:Null}">
+                                        <Setter TargetName="LeftName" Property="Visibility" Value="Hidden"/>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="大小" Width="82" Binding="{Binding LeftSize}" ElementStyle="{StaticResource FolderMeta}"/>
+                    <DataGridTextColumn Header="修改时间" Width="142" Binding="{Binding LeftTime}" ElementStyle="{StaticResource FolderMeta}"/>
+                    <DataGridTemplateColumn Header="状态" Width="94">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource FolderStatus}" ToolTip="{Binding Detail}">
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <TextBlock FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Symbol}"/>
+                                        <TextBlock Text="{Binding Node.StatusText}" FontSize="12" VerticalAlignment="Center" Margin="5,0,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="右侧名称" Width="*" MinWidth="115">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <ContentPresenter x:Name="RightName" Content="{Binding}" ContentTemplate="{StaticResource NameTree}" ToolTip="{Binding Node.Right.FullPath}"/>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Node.Right}" Value="{x:Null}">
+                                        <Setter TargetName="RightName" Property="Visibility" Value="Hidden"/>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="大小" Width="82" Binding="{Binding RightSize}" ElementStyle="{StaticResource FolderMeta}"/>
+                    <DataGridTextColumn Header="修改时间" Width="142" Binding="{Binding RightTime}" ElementStyle="{StaticResource FolderMeta}"/>
+                </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock x:Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Foreground="{DynamicResource MutedBrush}" Text="请选择左右目录" IsHitTestVisible="False"/>
+        </Grid>
+    </DockPanel>
+</local:SessionView>

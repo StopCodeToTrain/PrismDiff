@@ -1,0 +1,106 @@
+<Window x:Class="LocalCompare.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PrismDiff" Width="1340" Height="850" MinWidth="920" MinHeight="610"
+        Icon="pack://application:,,,/PrismDiff;component/Resources/PrismDiff.ico"
+        WindowStartupLocation="CenterScreen" AllowDrop="True"
+        PreviewDragOver="DragOverFiles" PreviewDrop="DropFiles" PreviewKeyDown="Shortcut"
+        Closing="ClosingWindow" Style="{StaticResource {x:Type Window}}">
+    <DockPanel>
+        <Menu DockPanel.Dock="Top" Padding="7,2" MenuItem.Click="RunCommand">
+            <MenuItem Header="文件">
+                <MenuItem Header="新建会话页" Tag="New" InputGestureText="Ctrl+T"/>
+                <MenuItem Header="选择文件对比…" Tag="Pair"/>
+                <MenuItem Header="保存更改" Tag="Save" InputGestureText="Ctrl+S" x:Name="SaveItem"/>
+                <Separator/>
+                <MenuItem Header="关闭标签页" Tag="Close" InputGestureText="Ctrl+W"/>
+                <MenuItem Header="退出" Tag="Exit" InputGestureText="Alt+F4"/>
+            </MenuItem>
+            <MenuItem Header="会话">
+                <MenuItem Header="文件夹对比" Tag="FolderCompare"/>
+                <MenuItem Header="文本对比" Tag="TextCompare"/>
+                <MenuItem Header="三方合并" Tag="TextMerge"/>
+                <MenuItem Header="表格 / CSV 对比" Tag="TableCompare"/>
+                <MenuItem Header="十六进制对比" Tag="HexCompare"/>
+                <MenuItem Header="图片对比" Tag="ImageCompare"/>
+                <Separator/>
+                <MenuItem Header="保存会话…" Tag="SaveSession" x:Name="SaveSessionItem"/>
+            </MenuItem>
+            <MenuItem Header="操作">
+                <MenuItem Header="上一处差异" Tag="Previous" InputGestureText="Shift+F7" x:Name="PreviousItem"/>
+                <MenuItem Header="下一处差异" Tag="Next" InputGestureText="F7" x:Name="NextItem"/>
+                <MenuItem Header="查找" Tag="Find" InputGestureText="Ctrl+F" x:Name="FindItem"/>
+                <MenuItem Header="刷新" Tag="Refresh" InputGestureText="F5"/>
+            </MenuItem>
+            <MenuItem Header="视图">
+                <MenuItem Header="切换深浅主题" Tag="Theme"/>
+                <MenuItem Header="下一标签页" Tag="NextTab" InputGestureText="Ctrl+Tab"/>
+                <MenuItem Header="上一标签页" Tag="PriorTab" InputGestureText="Ctrl+Shift+Tab"/>
+            </MenuItem>
+            <MenuItem Header="工具"><MenuItem Header="Git / TortoiseGit 集成配置…" Tag="Git"/></MenuItem>
+            <MenuItem Header="帮助">
+                <MenuItem Header="命令行与快捷键" Tag="Help" InputGestureText="F1"/>
+                <MenuItem Header="关于 PrismDiff" Tag="About"/>
+            </MenuItem>
+        </Menu>
+        <Border DockPanel.Dock="Top" Background="{DynamicResource WindowBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,1">
+            <DockPanel Margin="7,4,7,0" LastChildFill="False">
+                <Button DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Content="＋" ToolTip="新建会话页 (Ctrl+T)"
+                        AutomationProperties.Name="新建会话页" Click="NewTab" FontSize="18" Width="38"/>
+                <ListBox x:Name="Tabs" SelectionChanged="TabChanged" BorderThickness="0" Background="Transparent"
+                         ScrollViewer.HorizontalScrollBarVisibility="Hidden" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                         ScrollViewer.CanContentScroll="False" PreviewMouseWheel="WheelTabs" KeyboardNavigation.TabNavigation="Once">
+                    <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="Box" Background="Transparent" CornerRadius="6,6,0,0" Margin="1,0" Padding="10,3,4,3">
+                                            <ContentPresenter/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource HoverBrush}"/></Trigger>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                                                <Setter TargetName="Box" Property="Background" Value="{DynamicResource PanelBrush}"/>
+                                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                                <Setter TargetName="Box" Property="BorderThickness" Value="0,0,0,2"/>
+                                                <Setter TargetName="Box" Property="Padding" Value="10,3,4,1"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Height="30">
+                                <Path Data="{Binding Icon}" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.55"
+                                      Stretch="Uniform" Width="16" Height="16" StrokeLineJoin="Round"/>
+                                <TextBlock Text="{Binding Title}" Margin="8,0" MinWidth="52" MaxWidth="225"
+                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Hint}"/>
+                                <Button Style="{StaticResource QuietButton}" Content="×" Focusable="False"
+                                        ToolTip="关闭标签页 (Ctrl+W)" Click="CloseTabClick" FontSize="15" Padding="6,0"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource PanelBrush}" Padding="12,1,6,1"
+                BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderBrush}">
+            <DockPanel>
+                <Button x:Name="ThemeButton" DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Click="ThemeClick"
+                        ToolTip="切换深浅主题" Margin="12,1,0,1"/>
+                <TextBlock x:Name="Stats" VerticalAlignment="Center" DockPanel.Dock="Right" Foreground="{DynamicResource MutedBrush}"
+                           TextTrimming="CharacterEllipsis" MaxWidth="590"/>
+                <TextBlock x:Name="StatusLine" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+            </DockPanel>
+        </Border>
+        <Grid x:Name="Pages" Background="{DynamicResource WindowBrush}" ClipToBounds="True"/>
+    </DockPanel>
+</Window>

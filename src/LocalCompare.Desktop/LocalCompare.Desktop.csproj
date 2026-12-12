@@ -1,0 +1,30 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\LocalCompare.Core\LocalCompare.Core.csproj" />
+    <ProjectReference Include="..\LocalCompare.Engine\LocalCompare.Engine.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AvalonEdit" Version="6.3.1.120" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>PrismDiff</AssemblyName>
+    <RootNamespace>LocalCompare.Desktop</RootNamespace>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>Resources\PrismDiff.ico</ApplicationIcon>
+    <Product>PrismDiff</Product>
+    <Description>PrismDiff - Native Windows File, Folder, Table, Hex, Image Diff and 3-Way Merge Tool</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Resources\PrismDiff.ico" />
+    <Resource Include="Resources\PrismDiff.png" />
+  </ItemGroup>
+
+</Project>

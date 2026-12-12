@@ -1,0 +1,146 @@
+<local:SessionView x:Class="LocalCompare.Desktop.Views.TableCompareView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:LocalCompare.Desktop"
+    xmlns:c="clr-namespace:LocalCompare.Desktop.Controls">
+    <local:SessionView.Resources>
+        <Style x:Key="Sheet" TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
+            <Setter Property="AutoGenerateColumns" Value="False"/>
+            <Setter Property="CanUserSortColumns" Value="False"/>
+            <Setter Property="CanUserReorderColumns" Value="False"/>
+            <Setter Property="CanUserResizeRows" Value="False"/>
+            <Setter Property="CanUserResizeColumns" Value="False"/>
+            <Setter Property="RowHeight" Value="29"/>
+            <Setter Property="ColumnHeaderHeight" Value="33"/>
+            <Setter Property="SelectionMode" Value="Single"/>
+            <Setter Property="SelectionUnit" Value="FullRow"/>
+            <Setter Property="GridLinesVisibility" Value="All"/>
+            <Setter Property="ScrollViewer.CanContentScroll" Value="True"/>
+            <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
+        </Style>
+        <Style x:Key="Field" TargetType="TextBlock">
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="7,0"/>
+            <Setter Property="MaxHeight" Value="21"/>
+            <Setter Property="ToolTip" Value="{Binding RelativeSource={RelativeSource Self}, Path=Text}"/>
+        </Style>
+        <Style x:Key="ValueCell" TargetType="DataGridCell">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                    <Setter Property="BorderThickness" Value="0,1"/>
+                </Trigger>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                    <Setter Property="BorderThickness" Value="2"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="RowState" TargetType="DataGridCell" BasedOn="{StaticResource ValueCell}">
+            <Setter Property="Foreground" Value="{DynamicResource SameBrush}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Pair.Kind}" Value="LeftOnly">
+                    <Setter Property="Foreground" Value="{DynamicResource LeftBrush}"/>
+                    <Setter Property="Background" Value="{DynamicResource LeftBackground}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Pair.Kind}" Value="RightOnly">
+                    <Setter Property="Foreground" Value="{DynamicResource RightBrush}"/>
+                    <Setter Property="Background" Value="{DynamicResource RightBackground}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Pair.Kind}" Value="Modified">
+                    <Setter Property="Foreground" Value="{DynamicResource DiffBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Pair.Kind}" Value="DuplicateKey">
+                    <Setter Property="Foreground" Value="{DynamicResource ConflictBrush}"/>
+                    <Setter Property="Background" Value="{DynamicResource ConflictBackground}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Pair.Kind}" Value="MissingKey">
+                    <Setter Property="Foreground" Value="{DynamicResource ConflictBrush}"/>
+                    <Setter Property="Background" Value="{DynamicResource ConflictBackground}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </local:SessionView.Resources>
+    <DockPanel>
+        <c:PathBar x:Name="Paths" DockPanel.Dock="Top"/>
+        <Border DockPanel.Dock="Top" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,0,0,1" Padding="8,4">
+            <StackPanel x:Name="Tools">
+                <WrapPanel VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <ComboBox x:Name="Delimiter" Margin="2,0,7,0" Width="129" AutomationProperties.Name="分隔符">
+                            <ComboBoxItem Content="自动分隔符"/><ComboBoxItem Content="逗号 (,)"/>
+                            <ComboBoxItem Content="制表符 (Tab)"/><ComboBoxItem Content="分号 (;)"/>
+                        </ComboBox>
+                        <CheckBox x:Name="Headers" Content="首行表头" VerticalAlignment="Center" Margin="5,0,10,0"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="主键" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                        <TextBox x:Name="Keys" Width="145" Margin="6,0,10,0" AutomationProperties.Name="主键列"
+                                 ToolTip="多个主键用逗号分隔，例如 id,level。无表头时填写从 1 开始的列号。" KeyDown="OptionKeyDown"/>
+                        <TextBlock Text="数值容差" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                        <TextBox x:Name="Tolerance" Width="78" Margin="6,0,10,0" AutomationProperties.Name="数值容差"
+                                 ToolTip="留空按文本比较，非负数仅应用于非主键列。" KeyDown="OptionKeyDown"/>
+                    </StackPanel>
+                    <CheckBox x:Name="SortKeys" Content="按键排序" VerticalAlignment="Center" Margin="3,0,9,0"/>
+                    <CheckBox x:Name="IgnoreCase" Content="忽略大小写" VerticalAlignment="Center" Margin="3,0,9,0"/>
+                    <CheckBox x:Name="IgnoreSpaces" Content="忽略空白" VerticalAlignment="Center" Margin="3,0,9,0"/>
+                    <Button Content="应用规则" Click="ApplyClick" Style="{DynamicResource AccentButton}"/>
+                </WrapPanel>
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button x:Name="ExportButton" Content="导出报告" Click="ExportClick"/>
+                        <Button Content="保存会话" Click="SaveSessionClick"/>
+                    </StackPanel>
+                    <WrapPanel VerticalAlignment="Center">
+                        <ComboBox x:Name="Filter" SelectedIndex="0" Width="106" Margin="2" VerticalAlignment="Center"
+                                  AutomationProperties.Name="筛选行" SelectionChanged="FilterChanged">
+                            <ComboBoxItem Content="全部"/><ComboBoxItem Content="差异"/>
+                            <ComboBoxItem Content="仅左侧"/><ComboBoxItem Content="仅右侧"/>
+                            <ComboBoxItem Content="重复键"/><ComboBoxItem Content="缺少键"/>
+                        </ComboBox>
+                        <Button x:Name="ToLeft" Content="← 复制整行" ToolTip="复制选中行到左侧" Click="CopyLeft"/>
+                        <Button x:Name="ToRight" Content="复制整行 →" ToolTip="复制选中行到右侧" Click="CopyRight"/>
+                        <Button x:Name="CellLeft" Content="← 单元格" ToolTip="复制当前单元格到左侧" Click="CopyCellLeft"/>
+                        <Button x:Name="CellRight" Content="单元格 →" ToolTip="复制当前单元格到右侧" Click="CopyCellRight"/>
+                        <Border Width="1" Background="{DynamicResource BorderBrush}" Margin="7,6"/>
+                        <Button x:Name="SaveLeft" Content="保存左侧" Click="SaveSideClick"/>
+                        <Button x:Name="SaveRight" Content="保存右侧" Click="SaveSideClick"/>
+                        <Button Content="查找" Click="FindClick" ToolTip="查找单元格 (Ctrl+F)"/>
+                    </WrapPanel>
+                </DockPanel>
+                <DockPanel x:Name="SearchBar" Visibility="Collapsed" Margin="2,3,0,0">
+                    <Button DockPanel.Dock="Right" Content="关闭" Click="CloseSearch"/>
+                    <Button DockPanel.Dock="Right" Content="下一项" Click="SearchNext"/>
+                    <TextBox x:Name="Query" AutomationProperties.Name="查找单元格" KeyDown="SearchKeyDown"/>
+                </DockPanel>
+            </StackPanel>
+        </Border>
+        <DockPanel DockPanel.Dock="Top" x:Name="ProgressPanel" Visibility="Collapsed" Margin="12,4">
+            <Button DockPanel.Dock="Right" Content="取消" Click="CancelClick"/>
+            <ProgressBar DockPanel.Dock="Left" Width="114" Height="5" Margin="0,0,12,0"
+                         IsIndeterminate="True" Foreground="{DynamicResource AccentBrush}"/>
+            <TextBlock x:Name="ProgressText" VerticalAlignment="Center"/>
+        </DockPanel>
+        <TextBlock DockPanel.Dock="Top" x:Name="Warning" Foreground="{DynamicResource ConflictBrush}" Margin="11,5"
+                   Visibility="Collapsed" TextTrimming="CharacterEllipsis"/>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/><ColumnDefinition Width="5"/><ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+            <DataGrid x:Name="LeftTable" Style="{StaticResource Sheet}" AutomationProperties.Name="左侧表格"
+                      ScrollViewer.ScrollChanged="SheetScrolled" SelectionChanged="SelectionUpdated" CurrentCellChanged="CellUpdated"/>
+            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="{DynamicResource BorderBrush}"/>
+            <DataGrid x:Name="RightTable" Grid.Column="2" Style="{StaticResource Sheet}" AutomationProperties.Name="右侧表格"
+                      ScrollViewer.ScrollChanged="SheetScrolled" SelectionChanged="SelectionUpdated" CurrentCellChanged="CellUpdated"/>
+            <TextBlock x:Name="Empty" Grid.ColumnSpan="3" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Background="{DynamicResource PanelBrush}" Padding="14,6" Text="请选择左右表格"
+                       Foreground="{DynamicResource MutedBrush}" IsHitTestVisible="False"/>
+        </Grid>
+    </DockPanel>
+</local:SessionView>
